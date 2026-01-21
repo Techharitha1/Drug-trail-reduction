@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DrugRisk AI – Trial Risk Predictor</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f6f9;
+        padding: 40px;
+      }
+
+      .container {
+        max-width: 600px;
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin: auto;
+      }
+
+      h1 {
+        text-align: center;
+        color: #1e293b;
+      }
+
+      label {
+        display: block;
+        margin-top: 15px;
+        font-weight: bold;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px;
+        margin-top: 6px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+      }
+
+      button {
+        margin-top: 25px;
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+        background: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #1d4ed8;
+      }
+
+      .result {
+        margin-top: 30px;
+        padding: 20px;
+        background: #f1f5f9;
+        border-radius: 6px;
+        display: none;
+      }
+
+      .risk {
+        font-size: 20px;
+        font-weight: bold;
+        color: #dc2626;
+      }
+
+      .loading {
+        text-align: center;
+        margin-top: 20px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>DrugRisk AI</h1>
+      <p style="text-align: center">Clinical Trial Failure Risk Prediction</p>
+
+      <label>Trial ID</label>
+      <input type="text" id="nctid" placeholder="NCT_USER_001" />
+
+      <label>Trial Phase</label>
+      <select id="phase">
+        <option value="Phase I">Phase I</option>
+        <option value="Phase II">Phase II</option>
+        <option value="Phase III">Phase III</option>
+      </select>
+
+      <label>Number of Drugs</label>
+      <input type="number" id="num_drugs" value="1" min="1" />
+
+      <label>Number of Diseases</label>
+      <input type="number" id="num_diseases" value="1" min="1" />
+
+      <label>Drug Toxicity Values</label>
+      <textarea
+        id="toxicity"
+        placeholder="Enter toxicity values separated by commas&#10;Example: 0.45, 0.72, 0.81"
+      ></textarea>
+
+      <button onclick="submitForm()">Predict Failure Risk</button>
+
+      <div class="loading" id="loading">⏳ Analyzing trial risk...</div>
+
+      <div class="result" id="result">
+        <p class="risk" id="riskText"></p>
+        <h3>AI Explanation</h3>
+        <pre id="explanation" style="white-space: pre-wrap"></pre>
+      </div>
+    </div>
+
+    <script>
+      async function submitForm() {
+        console.clear();
+
+        document.getElementById("result").style.display = "none";
+        document.getElementById("loading").style.display = "block";
+
+        const toxicityRaw = document.getElementById("toxicity").value.trim();
+
+        if (!toxicityRaw) {
+          alert("Please enter at least one toxicity value.");
+          document.getElementById("loading").style.display = "none";
+          return;
+        }
+
+        const toxicityInput = toxicityRaw
+          .split(",")
+          .map((x) => parseFloat(x.trim()))
+          .filter((x) => !isNaN(x));
+
+        if (toxicityInput.length === 0) {
+          alert("Invalid toxicity values.");
+          document.getElementById("loading").style.display = "none";
+          return;
+        }
+
+        const payload = {
+          nctid: document.getElementById("nctid").value || "USER_TRIAL",
+          phase: document.getElementById("phase").value,
+          num_drugs: Number(document.getElementById("num_drugs").value),
+          num_diseases: Number(document.getElementById("num_diseases").value),
+          toxicity: toxicityInput,
+        };
+
+        console.log("Sending payload:", payload);
+
+        try {
+          const response = await fetch("http://127.0.0.1:8000/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          const data = await response.json();
+
+          document.getElementById("loading").style.display = "none";
+
+          if (!response.ok) {
+            console.error("Backend error:", data);
+            alert(data.message || "Prediction failed");
+            return;
+          }
+
+          document.getElementById("result").style.display = "block";
+          document.getElementById(
+            "riskText"
+          ).innerText = `Predicted Failure Risk: ${data.failure_risk_percent}%`;
+
+          document.getElementById("explanation").innerText = data.explanation;
+        } catch (err) {
+          console.error("Network error:", err);
+          alert("Backend is not reachable");
+          document.getElementById("loading").style.display = "none";
+        }
+      }
+    </script>
+  </body>
+</html>

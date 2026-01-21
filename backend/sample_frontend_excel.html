@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Clinical Trial Failure Predictor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f7f9fc;
+        }
+        h1 {
+            color: #333;
+        }
+        .card {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 600px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 16px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        pre {
+            background: #111827;
+            color: #e5e7eb;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-top: 20px;
+            font-size: 13px;
+        }
+        .error {
+            color: #dc2626;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Clinical Trial Failure Risk Predictor</h1>
+
+<div class="card">
+    <form id="uploadForm">
+        <label><strong>Upload CSV or Excel file</strong></label><br>
+        <input type="file" id="fileInput" name="file" accept=".csv,.xlsx" required>
+        <br>
+        <button type="submit">Predict</button>
+    </form>
+
+    <pre id="output">Awaiting upload...</pre>
+</div>
+
+<script>
+    const form = document.getElementById("uploadForm");
+    const output = document.getElementById("output");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault(); // 🚫 absolutely prevents refresh
+
+        console.clear();
+        console.log("Submitting file...");
+
+        const fileInput = document.getElementById("fileInput");
+
+        if (!fileInput.files.length) {
+            console.error("No file selected");
+            output.innerHTML = '<span class="error">Please select a file.</span>';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("file", fileInput.files[0]);
+
+        output.textContent = "Processing...";
+
+        try {
+            const response = await fetch("http://127.0.0.1:8000/predict_excel", {
+                method: "POST",
+                body: formData
+            });
+
+            console.log("HTTP Status:", response.status);
+
+            let data;
+            try {
+                data = await response.json();
+            } catch (jsonError) {
+                console.error("Invalid JSON response", jsonError);
+                output.innerHTML = '<span class="error">Invalid response from server</span>';
+                return;
+            }
+
+            if (!response.ok) {
+                console.error("Backend error:", data);
+                output.innerHTML =
+                    '<span class="error">Error:</span>\n' +
+                    JSON.stringify(data, null, 2);
+                return;
+            }
+
+            console.log("Success:", data);
+            output.textContent = JSON.stringify(data, null, 2);
+
+        } catch (networkError) {
+            console.error("Network error:", networkError);
+            output.innerHTML =
+                '<span class="error">Network error. Is Flask running?</span>';
+        }
+    });
+</script>
+
+</body>
+</html>

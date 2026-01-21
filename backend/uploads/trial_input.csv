@@ -1,0 +1,6 @@
+trial_id,molecule_id,smiles,molecular_weight,logP,solubility,toxicity_score,liver_toxicity,heart_toxicity,kidney_toxicity,trial_phase,num_participants,dosage_level,trial_duration_months,dropout_rate
+T001,MOL_01,CCOCCN,320.5,2.1,0.78,0.62,0.71,0.45,0.33,Phase 2,180,High,18,0.22
+T002,MOL_02,CCN(CC)O,285.3,1.8,0.82,0.48,0.55,0.31,0.29,Phase 1,90,Medium,12,0.15
+T003,MOL_03,CCOC(=O)N,410.7,3.2,0.65,0.74,0.81,0.52,0.41,Phase 3,420,High,30,0.28
+T004,MOL_04,CN(C)CCO,295.9,1.2,0.88,0.39,0.42,0.25,0.21,Phase 2,200,Low,20,0.18
+T005,MOL_05,COCNC=O,350.4,2.6,0.7,0.67,0.69,0.48,0.36,Phase 1,120,Medium,14,0.19
